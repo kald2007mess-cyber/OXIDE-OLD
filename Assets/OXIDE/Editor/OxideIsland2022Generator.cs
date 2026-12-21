@@ -89,13 +89,18 @@ namespace OxideOld.EditorTools
                     float nx = x / (float)(Resolution - 1);
                     float worldX = (nx - 0.5f) * IslandSize;
 
-                    float angle = Mathf.Atan2(worldZ, worldX);
-                    float radius = Mathf.Sqrt(worldX * worldX + worldZ * worldZ);
+                    // An elongated, asymmetrical coastline with several broad bays and headlands.
+                    float angle = Mathf.Atan2(worldZ / 1.12f, worldX / 0.88f);
+                    float radius = Mathf.Sqrt(
+                        (worldX / 0.88f) * (worldX / 0.88f) +
+                        (worldZ / 1.12f) * (worldZ / 1.12f));
                     float edgeNoise =
-                        Mathf.PerlinNoise(Mathf.Cos(angle) * 2.1f + seed, Mathf.Sin(angle) * 2.1f + seed) * 95f +
-                        Mathf.PerlinNoise(Mathf.Cos(angle) * 5.3f + 8f, Mathf.Sin(angle) * 5.3f + 8f) * 32f;
-                    float boundary = 505f + edgeNoise;
-                    float coast = Mathf.Clamp01((boundary - radius) / 92f);
+                        (Mathf.PerlinNoise(Mathf.Cos(angle) * 1.55f + seed, Mathf.Sin(angle) * 1.55f + seed) - 0.5f) * 155f +
+                        (Mathf.PerlinNoise(Mathf.Cos(angle) * 4.2f + 8f, Mathf.Sin(angle) * 4.2f + 8f) - 0.5f) * 62f +
+                        Mathf.Sin(angle * 3f + 0.7f) * 24f +
+                        Mathf.Sin(angle * 7f - 1.1f) * 13f;
+                    float boundary = 475f + edgeNoise;
+                    float coast = Mathf.Clamp01((boundary - radius) / 78f);
                     coast = coast * coast * (3f - 2f * coast);
 
                     float broad = Fractal(worldX, worldZ, 0.0018f, 4, 2.05f, 0.48f);
@@ -178,7 +183,8 @@ namespace OxideOld.EditorTools
 
         private static Material CreateTerrainMaterial()
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            Shader shader = Shader.Find("OXIDE/Vertex Biome Terrain");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
             var material = new Material(shader) { name = "OXIDE OLD - Island Biome Vertex Material" };
             material.SetColor("_BaseColor", Color.white);
@@ -208,9 +214,9 @@ namespace OxideOld.EditorTools
             for (int i = 0; i < 48; i++)
             {
                 float a = i / 48f * Mathf.PI * 2f;
-                float r = 355f + Mathf.Sin(a * 3f + 0.6f) * 24f + Mathf.Sin(a * 7f) * 9f;
-                float x = Mathf.Cos(a) * r;
-                float z = Mathf.Sin(a) * r * 0.88f;
+                float r = 322f + Mathf.Sin(a * 2.4f + 0.6f) * 38f + Mathf.Sin(a * 5f) * 17f;
+                float x = Mathf.Cos(a) * r * 0.88f;
+                float z = Mathf.Sin(a) * r * 1.12f;
                 points.Add(new Vector3(x, SampleRoadHeight(x, z) + 1.15f, z));
             }
             var road = new GameObject("Main Island Road - Dirt Loop");
@@ -231,8 +237,8 @@ namespace OxideOld.EditorTools
             float north = Mathf.SmoothStep(-120f, 390f, z);
             float ridgeBand = Mathf.Exp(-Mathf.Pow((x + 115f + Mathf.Sin(z * 0.004f) * 85f) / 145f, 2f));
             float h = (3f + Mathf.Max(0f, n - 0.36f) * 145f + north * ridgeBand * 45f + d * 12f);
-            float radius = Mathf.Sqrt(x * x + z * z);
-            float coast = Mathf.Clamp01((505f - radius) / 92f);
+            float radius = Mathf.Sqrt((x / 0.88f) * (x / 0.88f) + (z / 1.12f) * (z / 1.12f));
+            float coast = Mathf.Clamp01((475f - radius) / 78f);
             return h * coast;
         }
 
