@@ -17,7 +17,8 @@ Shader "OXIDE/Vertex Biome Terrain"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
-            #include "Packages/com.unity.render-pipeline.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseColor;
             CBUFFER_END
