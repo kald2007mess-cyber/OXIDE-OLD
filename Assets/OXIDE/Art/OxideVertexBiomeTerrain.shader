@@ -1,62 +1,55 @@
 Shader "OXIDE/Vertex Biome Terrain"
 {
-    Properties
-    {
-        _BaseColor ("Base Tint", Color) = (1,1,1,1)
-    }
+    Properties { _BaseColor ("Base Tint", Color) = (1,1,1,1) }
     SubShader
     {
-        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+        Tags { "RenderType"="Opaque" "Queue"="Geometry" }
         Pass
         {
-            Name "Forward"
-            Tags { "LightMode"="UniversalForward" }
+            Name "VertexBiome"
+            Tags { "LightMode"="SRPDefaultUnlit" }
             Cull Back
             ZWrite On
-            HLSLPROGRAM
-            #pragma vertex Vert
-            #pragma fragment Frag
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
             #pragma multi_compile_fog
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            CBUFFER_START(UnityPerMaterial)
-                float4 _BaseColor;
-            CBUFFER_END
-            struct Attributes
+            #include "UnityCG.cginc"
+
+            fixed4 _BaseColor;
+            struct appdata
             {
-                float4 positionOS : POSITION;
-                float3 normalOS : NORMAL;
-                float4 color : COLOR;
+                float4 vertex : POSITION;
+                float3 normal : NORMAL;
+                fixed4 color : COLOR;
             };
-            struct Varyings
+            struct v2f
             {
-                float4 positionHCS : SV_POSITION;
-                float3 normalWS : TEXCOORD0;
-                float4 color : COLOR;
-                float fogFactor : TEXCOORD1;
+                float4 vertex : SV_POSITION;
+                fixed4 color : COLOR;
+                float3 normal : TEXCOORD0;
+                UNITY_FOG_COORDS(1)
             };
-            Varyings Vert(Attributes input)
+            v2f vert(appdata v)
             {
-                Varyings output;
-                VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz);
-                VertexNormalInputs n = GetVertexNormalInputs(input.normalOS);
-                output.positionHCS = p.positionCS;
-                output.normalWS = n.normalWS;
-                output.color = input.color * _BaseColor;
-                output.fogFactor = ComputeFogFactor(p.positionCS.z);
-                return output;
+                v2f o;
+                o.vertex = UnityObjectToClipPos(v.vertex);
+                o.normal = UnityObjectToWorldNormal(v.normal);
+                o.color = v.color * _BaseColor;
+                UNITY_TRANSFER_FOG(o, o.vertex);
+                return o;
             }
-            half4 Frag(Varyings input) : SV_Target
+            fixed4 frag(v2f i) : SV_Target
             {
-                float3 normal = normalize(input.normalWS);
-                Light mainLight = GetMainLight();
-                half ndl = saturate(dot(normal, normalize(mainLight.direction)));
-                half lighting = 0.34h + ndl * mainLight.color.r * 0.72h;
-                half3 col = input.color.rgb * lighting;
-                col = MixFog(col, input.fogFactor);
-                return half4(col, input.color.a);
+                float3 n = normalize(i.normal);
+                float3 lightDir = normalize(float3(-0.35, 0.82, 0.44));
+                fixed shade = 0.42 + 0.58 * saturate(dot(n, lightDir));
+                fixed4 col = fixed4(i.color.rgb * shade, i.color.a);
+                UNITY_APPLY_FOG(i.fogCoord, col);
+                return col;
             }
-            ENDHLSL
+            ENDCG
         }
     }
+    FallBack Off
 }
